@@ -1,0 +1,7 @@
+<Solution>
+  <Configurations>
+    <Platform Name="x64" />
+    <Platform Name="x86" />
+  </Configurations>
+  <Project Path="LearningOpenGL.vcxproj" Id="5c5112ff-ecc2-48b0-8e3b-828e0d1cc252" />
+</Solution>
