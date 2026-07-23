@@ -3,6 +3,7 @@
 #include <glad/glad.h>
 #include <GLFW/glfw3.h>
 #include "Shader.h"
+#include "Camera.h"
 #define STB_IMAGE_IMPLEMENTATION
 #include "stb_image.h"
 
@@ -15,8 +16,8 @@
 using namespace std;
 //using namespace glm;
 
-#define WINDOW_WIDTH 800
-#define WINDOW_HEIGHT 600   
+#define WINDOW_WIDTH 800.0f
+#define WINDOW_HEIGHT 600.0f   
 
 // ---------- Callbacks ----------
 void framebuffer_size_callback(GLFWwindow* window, int width, int height)
@@ -24,7 +25,49 @@ void framebuffer_size_callback(GLFWwindow* window, int width, int height)
     glViewport(0, 0, width, height);
 }
 
+float cubeVertices[] = {
+    -0.5f, -0.5f, -0.5f,  0.0f, 0.0f,
+     0.5f, -0.5f, -0.5f,  1.0f, 0.0f,
+     0.5f,  0.5f, -0.5f,  1.0f, 1.0f,
+     0.5f,  0.5f, -0.5f,  1.0f, 1.0f,
+    -0.5f,  0.5f, -0.5f,  0.0f, 1.0f,
+    -0.5f, -0.5f, -0.5f,  0.0f, 0.0f,
 
+    -0.5f, -0.5f,  0.5f,  0.0f, 0.0f,
+     0.5f, -0.5f,  0.5f,  1.0f, 0.0f,
+     0.5f,  0.5f,  0.5f,  1.0f, 1.0f,
+     0.5f,  0.5f,  0.5f,  1.0f, 1.0f,
+    -0.5f,  0.5f,  0.5f,  0.0f, 1.0f,
+    -0.5f, -0.5f,  0.5f,  0.0f, 0.0f,
+
+    -0.5f,  0.5f,  0.5f,  1.0f, 0.0f,
+    -0.5f,  0.5f, -0.5f,  1.0f, 1.0f,
+    -0.5f, -0.5f, -0.5f,  0.0f, 1.0f,
+    -0.5f, -0.5f, -0.5f,  0.0f, 1.0f,
+    -0.5f, -0.5f,  0.5f,  0.0f, 0.0f,
+    -0.5f,  0.5f,  0.5f,  1.0f, 0.0f,
+
+     0.5f,  0.5f,  0.5f,  1.0f, 0.0f,
+     0.5f,  0.5f, -0.5f,  1.0f, 1.0f,
+     0.5f, -0.5f, -0.5f,  0.0f, 1.0f,
+     0.5f, -0.5f, -0.5f,  0.0f, 1.0f,
+     0.5f, -0.5f,  0.5f,  0.0f, 0.0f,
+     0.5f,  0.5f,  0.5f,  1.0f, 0.0f,
+
+    -0.5f, -0.5f, -0.5f,  0.0f, 1.0f,
+     0.5f, -0.5f, -0.5f,  1.0f, 1.0f,
+     0.5f, -0.5f,  0.5f,  1.0f, 0.0f,
+     0.5f, -0.5f,  0.5f,  1.0f, 0.0f,
+    -0.5f, -0.5f,  0.5f,  0.0f, 0.0f,
+    -0.5f, -0.5f, -0.5f,  0.0f, 1.0f,
+
+    -0.5f,  0.5f, -0.5f,  0.0f, 1.0f,
+     0.5f,  0.5f, -0.5f,  1.0f, 1.0f,
+     0.5f,  0.5f,  0.5f,  1.0f, 0.0f,
+     0.5f,  0.5f,  0.5f,  1.0f, 0.0f,
+    -0.5f,  0.5f,  0.5f,  0.0f, 0.0f,
+    -0.5f,  0.5f, -0.5f,  0.0f, 1.0f
+};
 
 float mixValue = 0.2f;
 float xScale = 1.0f;
@@ -33,6 +76,22 @@ float zScale = 1.0f;
 float xAngle = 00.0f;
 float yAngle = 00.0f;
 float zAngle = 00.0f;
+
+
+float viewX = 0.0f;
+float viewY = 0.0f;
+float viewZ = -3.0f;
+
+
+
+bool firstMouse = true;
+float lastX = 400, lastY = 300;
+float yaw = -90.0f; 
+float pitch = 0.0f;
+
+float fov = 45.0f;
+
+Camera camera(glm::vec3(0.0f, 0.0f, 3.0f));
 
 
 void updateAngle(unsigned int transformLoc,float xAngle,float yAngle,float zAngle) {
@@ -45,74 +104,16 @@ void updateAngle(unsigned int transformLoc,float xAngle,float yAngle,float zAngl
     glUniformMatrix4fv(transformLoc, 1, GL_FALSE, glm::value_ptr(trans));
 }
 
+void translateobject(unsigned int transformLoc, float xAngle, float yAngle, float zAngle) {
+    glm::mat4 trans = glm::mat4(1.0f);
+    trans = glm::rotate(trans, glm::radians(xAngle), glm::vec3(0.0, 0.0, 1.0));
 
-void processInput(GLFWwindow* window,unsigned int shaderId,unsigned int transformLoc)
-{
-    if (glfwGetKey(window, GLFW_KEY_ESCAPE) == GLFW_PRESS) {
-        glfwSetWindowShouldClose(window, true);
-    }
+    trans = glm::rotate(trans, glm::radians(yAngle), glm::vec3(1.0, 0.0, 0.0));
+    trans = glm::rotate(trans, glm::radians(zAngle), glm::vec3(0.0, 1.0, 0.0));
 
-    if (glfwGetKey(window, GLFW_KEY_UP) == GLFW_PRESS) {
-        mixValue +=0.1f;
-        mixValue = min(mixValue, 1.0f);
-        glUseProgram(shaderId);
-
-        //glUniform1f(glGetUniformLocation(shaderId, "mixValue"), mixValue);
-
-        yAngle += 1.0f;
-        updateAngle(transformLoc, xAngle, yAngle, zAngle);
-
-
-    }
-
-    if (glfwGetKey(window, GLFW_KEY_DOWN) == GLFW_PRESS) {
-        mixValue -= 0.1f;
-        mixValue = max(mixValue, 0.0f);
-        glUseProgram(shaderId);
-
-        //glUniform1f(glGetUniformLocation(shaderId, "mixValue"), mixValue);
-
-        yAngle -= 1.0f;
-        updateAngle(transformLoc, xAngle, yAngle, zAngle);
-
-    }
-
-
-      if (glfwGetKey(window, GLFW_KEY_X) == GLFW_PRESS) {
-        xScale += 0.01f;
-        xScale = min(xScale, 2.0f);
-        glm::mat4 trans = glm::mat4(1.0f);
-        trans = glm::scale(trans, glm::vec3(xScale, yScale, zScale));
-        glUseProgram(shaderId);
-        glUniformMatrix4fv(transformLoc, 1, GL_FALSE, glm::value_ptr(trans));
-
-      }
-
-      if (glfwGetKey(window, GLFW_KEY_Y) == GLFW_PRESS) {
-          yScale += 0.01f;
-          yScale = min(yScale, 2.0f);
-          glm::mat4 trans = glm::mat4(1.0f);
-          trans = glm::scale(trans, glm::vec3(xScale, yScale, zScale));
-          glUseProgram(shaderId);
-          glUniformMatrix4fv(transformLoc, 1, GL_FALSE, glm::value_ptr(trans));
-
-      }
-
-      if (glfwGetKey(window, GLFW_KEY_LEFT) == GLFW_PRESS) {
-          glUseProgram(shaderId);
-
-          xAngle += 1.0f;
-          updateAngle(transformLoc, xAngle, yAngle, zAngle);
-
-
-      }
-
-      if (glfwGetKey(window, GLFW_KEY_RIGHT) == GLFW_PRESS) {
-          glUseProgram(shaderId);
-          xAngle -= 1.0f;
-          updateAngle(transformLoc, xAngle, yAngle, zAngle);
-      }
+    glUniformMatrix4fv(transformLoc, 1, GL_FALSE, glm::value_ptr(trans));
 }
+
 
 // ---------- Window / GLAD initialization ----------
 GLFWwindow* initWindow(int width, int height, const char* title)
@@ -160,13 +161,13 @@ unsigned int setupVertexData(const float* vertices, size_t verticesSize,const un
 	glBindBuffer(GL_ELEMENT_ARRAY_BUFFER, EBO);
 	glBufferData(GL_ELEMENT_ARRAY_BUFFER, indeicesSize, indices, GL_STATIC_DRAW);
 
-    glVertexAttribPointer(0, 3, GL_FLOAT, GL_FALSE, 8 * sizeof(float), (void*)0);
+    glVertexAttribPointer(0, 3, GL_FLOAT, GL_FALSE, 5 * sizeof(float), (void*)0);
     glEnableVertexAttribArray(0);
-    // color attribute
-    glVertexAttribPointer(1, 3, GL_FLOAT, GL_FALSE, 8 * sizeof(float), (void*)(3 * sizeof(float)));
-    glEnableVertexAttribArray(1);
+    //// color attribute
+    //glVertexAttribPointer(1, 3, GL_FLOAT, GL_FALSE, 8 * sizeof(float), (void*)(3 * sizeof(float)));
+    //glEnableVertexAttribArray(1);
     //texture attribute
-    glVertexAttribPointer(2, 2, GL_FLOAT, GL_FALSE, 8 * sizeof(float), (void*)(6 * sizeof(float)));
+    glVertexAttribPointer(2, 2, GL_FLOAT, GL_FALSE, 5 * sizeof(float), (void*)(3 * sizeof(float)));
     glEnableVertexAttribArray(2);
 
     // Unbind VAO first so subsequent buffer calls elsewhere don't accidentally
@@ -177,6 +178,28 @@ unsigned int setupVertexData(const float* vertices, size_t verticesSize,const un
         *outVBO = VBO;
 
     return VAO;
+}
+
+void mouse_callback(GLFWwindow* window, double xpos, double ypos)
+{
+    if (firstMouse)
+    {
+        lastX = xpos;
+        lastY = ypos;
+        firstMouse = false;
+    }
+
+    float xoffset = xpos - lastX;
+    float yoffset = lastY - ypos;
+    lastX = xpos;
+    lastY = ypos;
+
+	camera.ProcessMouseMovement(xoffset, yoffset);
+}
+
+void scroll_callback(GLFWwindow* window, double xoffset, double yoffset)
+{
+    camera.ProcessMouseScroll(yoffset);
 }
 
 unsigned int loadTexture(const char* filename) {
@@ -240,6 +263,108 @@ void renderTriangle(GLFWwindow* window,unsigned int shaderProgram, const float* 
 
 }
 
+void renderCube(GLFWwindow* window, unsigned int shaderProgram, const float* vertices, size_t verticesSize, int vertexCount, const unsigned int* indices, unsigned int VAO) {
+
+
+    float timeValue = glfwGetTime();
+    float greenValue = (sin(timeValue) / 2.0f) + 0.5f;
+    float redValue = (cos(timeValue) / 2.0f) + 0.5f;
+    float blueValue = (cos(timeValue + 0.5) / 2.0f) + 0.5f;
+
+    glm::mat4 trans = glm::mat4(1.0f);
+
+    trans = glm::rotate(trans, timeValue * glm::radians(50.0f), glm::vec3(0.5f, 1.0f, 0.0f));
+
+    glm::vec3 cubePositions[] = {
+        glm::vec3(0.0f,  0.0f,  0.0f),
+        glm::vec3(2.0f,  5.0f, -15.0f),
+        glm::vec3(-1.5f, -2.2f, -2.5f),
+        glm::vec3(-3.8f, -2.0f, -12.3f),
+        glm::vec3(2.4f, -0.4f, -3.5f),
+        glm::vec3(-1.7f,  3.0f, -7.5f),
+        glm::vec3(1.3f, -2.0f, -2.5f),
+        glm::vec3(1.5f,  2.0f, -2.5f),
+        glm::vec3(1.5f,  0.2f, -1.5f),
+        glm::vec3(-1.3f,  1.0f, -1.5f)
+            };
+
+
+
+    unsigned int texture1 = loadTexture("container.jpg");
+    unsigned int texture2 = loadTexture("sunflower.jpg");
+
+    int vertexColorLocation = glGetUniformLocation(shaderProgram, "ourColor");
+    int vertextOffset = glGetUniformLocation(shaderProgram, "offset");
+    int transfomrLoc = glGetUniformLocation(shaderProgram, "transform");
+    int viewLoc = glGetUniformLocation(shaderProgram, "view");
+
+    glUseProgram(shaderProgram);
+    glUniform4f(vertexColorLocation, redValue, greenValue, blueValue, 1.0f);
+    glUniform1f(vertextOffset, 0);
+
+    glActiveTexture(GL_TEXTURE0);
+    glBindTexture(GL_TEXTURE_2D, texture1);
+    glActiveTexture(GL_TEXTURE1);
+    glBindTexture(GL_TEXTURE_2D, texture2);
+
+    glBindVertexArray(VAO);
+
+
+   
+
+    const float radius = 10.0f;
+    float camX = sin(glfwGetTime()) * radius;
+    float camZ = cos(glfwGetTime()) * radius;
+
+ 
+
+
+    for (unsigned int i = 0; i < 10; i++)
+    {
+        glm::mat4 model = glm::mat4(1.0f);
+        model = glm::translate(model, cubePositions[i]);
+        float angle = 0.0f;
+        if (i % 3 == 0) {
+            angle = 20.0f * i;
+        }
+        else {
+            angle = 20.0f * i ;
+
+        }
+
+        model = glm::rotate(model, glm::radians(angle), glm::vec3(1.0f, 0.3f, 0.5f));
+        
+        glUniformMatrix4fv(transfomrLoc, 1, GL_FALSE, glm::value_ptr(model));
+
+        glDrawArrays(GL_TRIANGLES, 0, 36);
+    }
+
+
+    return;
+
+}
+
+void processInput(GLFWwindow* window, Shader shader)
+{
+	shader.use();
+    glfwSetCursorPosCallback(window, mouse_callback);
+
+    glfwSetScrollCallback(window, scroll_callback);
+
+    if (glfwGetKey(window, GLFW_KEY_W) == GLFW_PRESS)
+		camera.ProcessKeyboard(FORWARD, 0.1f);
+    if (glfwGetKey(window, GLFW_KEY_S) == GLFW_PRESS)
+        camera.ProcessKeyboard(BACKWARD, 0.1f);
+
+    if (glfwGetKey(window, GLFW_KEY_A) == GLFW_PRESS)
+        camera.ProcessKeyboard(LEFT, 0.1f);
+
+    if (glfwGetKey(window, GLFW_KEY_D) == GLFW_PRESS)
+        camera.ProcessKeyboard(RIGHT, 0.1f);
+
+}
+
+
 void updateUniformValue(unsigned int shaderId, const char* uniformName, float value) {
 	glUseProgram(shaderId);
 	int uniformLocation = glGetUniformLocation(shaderId, uniformName);
@@ -251,16 +376,33 @@ void updateUniformValue(unsigned int shaderId, const char* uniformName, float va
 	}
 }
 
+void setupCamera(Shader shader) {
+    shader.use();
+    glm::mat4 view = camera.GetViewMatrix();
+   
+
+    glm::mat4 projection;
+    projection = glm::perspective(glm::radians(fov), WINDOW_WIDTH / WINDOW_HEIGHT, 0.1f, 100.0f);
+
+    int modelLoc = glGetUniformLocation(shader.ID, "view");
+    glUniformMatrix4fv(modelLoc, 1, GL_FALSE, glm::value_ptr(view));
+
+
+    int projectionLoc = glGetUniformLocation(shader.ID, "projection");
+    glUniformMatrix4fv(projectionLoc, 1, GL_FALSE, glm::value_ptr(projection));
+}
+
+
 // ---------- Render loop ----------
 void renderLoop(GLFWwindow* window)
 {
 
     float vertices[] = {
         // positions          // colors           // texture coords
-         0.5f,  0.5f, 0.0f,   1.0f, 0.0f, 0.0f,   2.0f, 2.0f,   // top right
-         0.5f, -0.5f, 0.0f,   0.0f, 1.0f, 0.0f,   2.0f, 0.0f,   // bottom right
+         0.5f,  0.5f, 0.0f,   1.0f, 0.0f, 0.0f,   1.0f, 1.0f,   // top right
+         0.5f, -0.5f, 0.0f,   0.0f, 1.0f, 0.0f,   1.0f, 0.0f,   // bottom right
         -0.5f, -0.5f, 0.0f,   0.0f, 0.0f, 1.0f,   0.0f, 0.0f,   // bottom left
-        -0.5f,  0.5f, 0.0f,   1.0f, 1.0f, 0.0f,   0.0f, 2.0f    // top left 
+        -0.5f,  0.5f, 0.0f,   1.0f, 1.0f, 0.0f,   0.0f, 1.0f    // top left 
     };
 
     float verticesTriangle[] = {
@@ -277,7 +419,7 @@ void renderLoop(GLFWwindow* window)
     };
 
     //unsigned int VAO_T1 = setupVertexData(verticesT1, sizeof(verticesT1), indices, sizeof(indices));
-    unsigned int VAO_T2 = setupVertexData(vertices, sizeof(vertices), indices, sizeof(indices));
+    unsigned int VAO_T2 = setupVertexData(cubeVertices, sizeof(cubeVertices), indices, sizeof(indices));
     unsigned int VAO_TRIANGLE = setupVertexData(verticesTriangle, sizeof(verticesTriangle), indices, sizeof(indices));
 
     
@@ -293,25 +435,37 @@ void renderLoop(GLFWwindow* window)
 
     updateUniformValue(shader_Vertex.ID, "texture1", 0);
     updateUniformValue(shader_Vertex.ID, "texture2", 1);
+	updateUniformValue(shader_Vertex.ID, "mixValue", mixValue);
  
     unsigned int transformLoc = glGetUniformLocation(shader_VertexColors.ID, "transform");
   
 
-    glm::mat4 trans = glm::mat4(1.0f);
+    glEnable(GL_DEPTH_TEST);
+
+    
+	//Camera camera(glm::vec3(0.0f, 0.0f, 3.0f));
 
 
-    glUniformMatrix4fv(transformLoc, 1, GL_FALSE, glm::value_ptr(trans));
     
     while (!glfwWindowShouldClose(window))
     {
-        processInput(window,shader_VertexColors.ID, transformLoc);
+
+
+        processInput(window, shader_Vertex);
         // Clear the screen
         glClearColor(0.0f, 0.0f, 0.0f, 1.0f);   // Background color
-        glClear(GL_COLOR_BUFFER_BIT);
+        glClear(GL_COLOR_BUFFER_BIT | GL_DEPTH_BUFFER_BIT);
+
+		//process all the projection matrices and view matricies
+
+        setupCamera(shader_Vertex);
 
         //renderTriangle(window, shader_VertexColors.ID, vertices, sizeof(vertices), 6, indices,VAO_T2);
-        renderTriangle(window, shader_VertexColors.ID, verticesTriangle, sizeof(verticesTriangle), 6, indices, VAO_T2);
+        //renderTriangle(window, shader_VertexColors.ID, verticesTriangle, sizeof(verticesTriangle), 6, indices, VAO_T2);
         //renderTriangle(window, shader_Vertex.ID, verticesTriangle, sizeof(verticesTriangle), 6, indices, VAO_TRIANGLE);
+        //renderCube(window,)
+        renderCube(window, shader_Vertex.ID, cubeVertices, sizeof(cubeVertices), 36, indices, VAO_T2);
+
 
         glUseProgram(0);
         glfwSwapBuffers(window);
@@ -319,11 +473,11 @@ void renderLoop(GLFWwindow* window)
     }
 }
 
+
 // ---------- Main ----------
 int main()
 {
     printf("Hello, World!\n");
-
 
 
     GLFWwindow* window = initWindow(WINDOW_WIDTH, WINDOW_HEIGHT, "LearnOpenGL");
